@@ -1,0 +1,15 @@
+{{define "pagination"}}
+{{if .HasPages}}
+<nav aria-label="Pagination">
+    <ul class="pagination justify-content-center">
+        {{range .Links}}
+        {{if .Active}}
+        <li class="page-item active" aria-current="page"><span class="page-link">{{.Label}}</span></li>
+        {{else}}
+        <li class="page-item"><a class="page-link" href="{{.URL}}">{{.Label}}</a></li>
+        {{end}}
+        {{end}}
+    </ul>
+</nav>
+{{end}}
+{{end}}

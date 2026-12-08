@@ -1,0 +1,37 @@
+# Runtime databases
+/database/*.sqlite
+/database/*.sqlite3
+/database/*.db
+
+# Runtime storage
+/storage/cache/*
+/storage/logs/*
+/storage/app/*
+/storage/uploads/*
+!/storage/cache/.gitkeep
+!/storage/logs/.gitkeep
+!/storage/app/.gitkeep
+!/storage/uploads/.gitkeep
+
+# Logs and build output
+*.log
+/iqro
+/build
+/coverage
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Go
+/vendor
+
+# OS / editors
+.DS_Store
+.DS_Store?
+Thumbs.db
+.idea
+.vscode
+*.swp
+*.swo

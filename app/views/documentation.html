@@ -1,0 +1,528 @@
+{{define "stylesheets"}}
+<style>
+    :root {
+        --doc-ink: #1f2328;
+        --doc-muted: #656d76;
+        --doc-border: #d8dee4;
+        --doc-accent: #b3272d;
+        --doc-accent-soft: #fdf1f1;
+        --doc-code-bg: #f6f8fa;
+    }
+
+    .doc-hero { background: #111418; color: #fff; border-bottom: 1px solid #000; }
+    .doc-hero .breadcrumb { --bs-breadcrumb-divider-color: #6c757d; margin-bottom: .5rem; }
+    .doc-hero .breadcrumb a { color: #adb5bd; text-decoration: none; }
+    .doc-hero .breadcrumb a:hover { color: #fff; }
+
+    .doc-sidebar { position: sticky; top: 1.5rem; max-height: calc(100vh - 3rem); overflow-y: auto; }
+    .doc-sidebar .doc-group-title {
+        font-size: .72rem; letter-spacing: .08em; text-transform: uppercase;
+        font-weight: 700; color: var(--doc-muted); margin: 1.4rem 0 .35rem;
+    }
+    .doc-sidebar .doc-group-title:first-child { margin-top: 0; }
+    .doc-sidebar .nav-link {
+        color: var(--doc-ink); padding: .25rem .6rem; font-size: .94rem;
+        border-left: 2px solid transparent; border-radius: 0;
+    }
+    .doc-sidebar .nav-link:hover { color: var(--doc-accent); }
+    .doc-sidebar .nav-link.active {
+        color: var(--doc-accent); background: var(--doc-accent-soft);
+        border-left-color: var(--doc-accent);
+    }
+
+    .doc-hero h1, .doc-sidebar, .doc-hero p { font-family: ui-serif, Georgia, "Times New Roman", serif; }
+    .doc-hero .breadcrumb, .doc-sidebar .doc-group-title { font-family: ui-sans-serif, system-ui, sans-serif; }
+
+    section h2 { border-bottom: 1px solid var(--doc-border); padding-bottom: .5rem; }
+    pre { font-size: .86rem; overflow-x: auto; }
+    code { color: inherit; }
+</style>
+{{end}}
+
+{{define "content"}}
+<div class="doc-hero py-5">
+    <div class="container">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{url_for "home"}}">Home</a></li>
+                <li class="breadcrumb-item active" aria-current="page">Documentation</li>
+            </ol>
+        </nav>
+        <h1 class="display-6 fw-semibold mb-2">Framework documentation</h1>
+        <p class="lead mb-0 text-white-50">
+            Everything you need to build an application with the Go port of Iqro.
+        </p>
+    </div>
+</div>
+
+<div class="container py-5">
+    <div class="row g-5">
+        <aside class="col-lg-3">
+            <div class="doc-sidebar">
+                <div class="doc-group-title">Getting started</div>
+                <nav class="nav flex-column">
+                    <a class="nav-link" href="#overview">Overview</a>
+                    <a class="nav-link" href="#installation">Installation</a>
+                    <a class="nav-link" href="#structure">Project structure</a>
+                    <a class="nav-link" href="#configuration">Configuration</a>
+                </nav>
+                <div class="doc-group-title">HTTP</div>
+                <nav class="nav flex-column">
+                    <a class="nav-link" href="#routing">Routing</a>
+                    <a class="nav-link" href="#controllers">Controllers</a>
+                    <a class="nav-link" href="#requests">Requests &amp; responses</a>
+                    <a class="nav-link" href="#middleware">Middleware</a>
+                    <a class="nav-link" href="#views">Views</a>
+                    <a class="nav-link" href="#resources">JSON resources</a>
+                </nav>
+                <div class="doc-group-title">Data</div>
+                <nav class="nav flex-column">
+                    <a class="nav-link" href="#database">Database</a>
+                    <a class="nav-link" href="#models">Models &amp; queries</a>
+                    <a class="nav-link" href="#migrations">Migrations &amp; seeds</a>
+                    <a class="nav-link" href="#validation">Validation</a>
+                </nav>
+                <div class="doc-group-title">Services</div>
+                <nav class="nav flex-column">
+                    <a class="nav-link" href="#sessions">Sessions &amp; auth</a>
+                    <a class="nav-link" href="#cache">Cache</a>
+                    <a class="nav-link" href="#storage">Storage</a>
+                    <a class="nav-link" href="#queues">Queues</a>
+                    <a class="nav-link" href="#health">Health checks</a>
+                </nav>
+                <div class="doc-group-title">Reference</div>
+                <nav class="nav flex-column">
+                    <a class="nav-link" href="#cli">CLI</a>
+                    <a class="nav-link" href="#testing">Testing</a>
+                </nav>
+            </div>
+        </aside>
+
+        <div class="col-lg-9">
+            <section id="overview" class="mb-5">
+                <h2 class="h3 fw-semibold">Overview</h2>
+                <p>
+                    Iqro is a compact MVC framework. Requests enter through the
+                    router, pass through global and route middleware, and reach a
+                    controller. Controllers use the shared application container to
+                    reach the database, cache, storage, session, auth, queue, and view
+                    engine.
+                </p>
+                <p class="mb-0">
+                    The entire framework is built on <code>net/http</code>. There is no
+                    third-party router, no dependency-injection container, and no
+                    code generation required to boot the application.
+                </p>
+            </section>
+
+            <section id="installation" class="mb-5">
+                <h2 class="h3 fw-semibold">Installation</h2>
+                <p>Build the CLI and start the development server:</p>
+<pre class="bg-body-tertiary border rounded p-3"><code>go build -o iqro ./cmd/iqro
+./iqro migrate
+./iqro db:seed
+./iqro serve</code></pre>
+                <p class="mb-0">
+                    The server listens on <code>APP_PORT</code> (8080 by default).
+                    Copy <code>.env.example</code> to <code>.env</code> to override
+                    configuration.
+                </p>
+            </section>
+
+            <section id="structure" class="mb-5">
+                <h2 class="h3 fw-semibold">Project structure</h2>
+<pre class="bg-body-tertiary border rounded p-3"><code>main.go                 HTTP entry point
+cmd/iqro/               CLI entry point and commands
+bootstrap/              Container wiring
+routes/                 Route registration
+app/
+  controllers/          HTTP controllers
+  models/               ORM models
+  resources/            JSON resources
+  views/                html/template views
+database/
+  migrations/           Schema migrations
+  seeds/                SQL and Go seeders
+system/                 Framework packages
+storage/                Logs, cache, uploads</code></pre>
+            </section>
+
+            <section id="configuration" class="mb-5">
+                <h2 class="h3 fw-semibold">Configuration</h2>
+                <p>
+                    <code>config.Load()</code> reads the environment after
+                    <code>config.LoadEnv()</code> loads <code>.env</code>. Relative
+                    paths are resolved from the project root.
+                </p>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle">
+                        <thead><tr><th>Key</th><th>Default</th><th>Purpose</th></tr></thead>
+                        <tbody>
+                            <tr><td><code>APP_ENV</code></td><td>production</td><td>Environment name</td></tr>
+                            <tr><td><code>APP_DEBUG</code></td><td>false</td><td>Detailed errors and health details</td></tr>
+                            <tr><td><code>APP_URL</code></td><td>http://127.0.0.1:8080</td><td>Absolute URL generation</td></tr>
+                            <tr><td><code>APP_PORT</code></td><td>8080</td><td>HTTP listen port</td></tr>
+                            <tr><td><code>APP_KEY</code></td><td>empty</td><td>Encryption and signing key</td></tr>
+                            <tr><td><code>DB_CONNECTION</code></td><td>sqlite</td><td>sqlite, mysql, or pgsql</td></tr>
+                            <tr><td><code>DB_PATH</code></td><td>database/database.sqlite</td><td>SQLite file</td></tr>
+                            <tr><td><code>CACHE_DRIVER</code></td><td>file</td><td>file, redis, or array</td></tr>
+                            <tr><td><code>STORAGE_DISK</code></td><td>local</td><td>local, s3, or memory</td></tr>
+                            <tr><td><code>QUEUE_CONNECTION</code></td><td>sync</td><td>sync, database, or array</td></tr>
+                            <tr><td><code>SESSION_LIFETIME</code></td><td>120</td><td>Session minutes</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="routing" class="mb-5">
+                <h2 class="h3 fw-semibold">Routing</h2>
+                <p>
+                    Routes are registered in <code>routes/routes.go</code>. Named
+                    routes power <code>url_for</code> and <code>route</code> in
+                    templates.
+                </p>
+<pre class="bg-body-tertiary border rounded p-3"><code>container.Router.Get("/posts/{id}", showPost).NameRoute("posts.show")
+container.Router.Post("/posts", createPost).NameRoute("posts.store")
+
+container.Router.Group("/admin", requireAuth).Get("/users", listUsers)</code></pre>
+                <p>
+                    Parameters use <code>{name}</code> or a constrained form such as
+                    <code>{id:[0-9]+}</code>. Read them with
+                    <code>request.Param("id")</code> or
+                    <code>request.ParamInt("id")</code>.
+                </p>
+                <p class="mb-0">
+                    Generate URLs with
+                    <code>router.URL("posts.show", map[string]string{"id": "42"})</code>.
+                </p>
+            </section>
+
+            <section id="controllers" class="mb-5">
+                <h2 class="h3 fw-semibold">Controllers</h2>
+                <p>
+                    A controller is a struct that embeds <code>controllers.Base</code>.
+                    The base exposes <code>Render</code>, <code>JSON</code>,
+                    <code>Resource</code>, and <code>Validate</code>.
+                </p>
+<pre class="bg-body-tertiary border rounded p-3"><code>type PostController struct {
+    controllers.Base
+}
+
+func (c PostController) Index(request *iqhttp.Request) *iqhttp.Response {
+    return c.Render(request, 200, "posts/index", map[string]any{
+        "title": "Posts",
+    })
+}</code></pre>
+            </section>
+
+            <section id="requests" class="mb-5">
+                <h2 class="h3 fw-semibold">Requests &amp; responses</h2>
+                <p>
+                    <code>iqhttp.Request</code> wraps <code>*http.Request</code> and
+                    adds route parameters, decoded JSON, merged input, and request
+                    scoped values.
+                </p>
+                <ul>
+                    <li><code>request.Input("email")</code> reads query, form, or JSON input.</li>
+                    <li><code>request.All()</code> returns every input as a map.</li>
+                    <li><code>request.Bind(&amp;payload)</code> decodes a JSON body into a struct.</li>
+                    <li><code>request.WantsJSON()</code> detects API clients.</li>
+                    <li><code>iqhttp.JSON(200, value)</code> writes a JSON response.</li>
+                    <li><code>iqhttp.Redirect("/login")</code> writes a 302 response.</li>
+                </ul>
+                <p class="mb-0">
+                    Responses are buffered, so middleware can add headers or cookies
+                    after the controller returns.
+                </p>
+            </section>
+
+            <section id="middleware" class="mb-5">
+                <h2 class="h3 fw-semibold">Middleware</h2>
+                <p>
+                    Middleware has the signature
+                    <code>func(Handler) Handler</code>. Register it globally with
+                    <code>Use</code>, on a group, or on a single route.
+                </p>
+<pre class="bg-body-tertiary border rounded p-3"><code>func RequireAuth(next iqhttp.Handler) iqhttp.Handler {
+    return func(request *iqhttp.Request) *iqhttp.Response {
+        if request.User() == nil {
+            return iqhttp.Redirect("/login")
+        }
+        return next(request)
+    }
+}</code></pre>
+                <p class="mb-0">
+                    Built-ins include <code>Session</code>, <code>CSRF</code>,
+                    <code>Auth</code>, <code>Guest</code>, <code>Recover</code>,
+                    <code>RequestID</code>, <code>Logger</code>,
+                    <code>ParseBody</code>, <code>CORS</code>,
+                    <code>SecurityHeaders</code>, <code>Throttle</code>, and
+                    <code>SetHeader</code>.
+                </p>
+            </section>
+
+            <section id="views" class="mb-5">
+                <h2 class="h3 fw-semibold">Views</h2>
+                <p>
+                    Views use <code>html/template</code>. Each page defines a
+                    <code>content</code> template and is rendered inside
+                    <code>layout.html</code>.
+                </p>
+<pre class="bg-body-tertiary border rounded p-3"><code>define "content"
+  h1 Hello
+  p Welcome to Iqro
+end</code></pre>
+                <p>
+                    Helpers include <code>url_for</code>, <code>route</code>,
+                    <code>asset</code>, <code>old</code>, <code>errors</code>,
+                    <code>flash</code>, <code>auth_user</code>,
+                    <code>csrf_field</code>, <code>is_current_url</code>, and
+                    <code>date</code>.
+                </p>
+                <p class="mb-0">
+                    Templates are re-parsed per render in development. Set
+                    <code>VIEW_CACHE=true</code> to reserve a cache directory for
+                    future caching.
+                </p>
+            </section>
+
+            <section id="resources" class="mb-5">
+                <h2 class="h3 fw-semibold">JSON resources</h2>
+                <p>
+                    Implement <code>ToArray</code> to control the JSON shape, then wrap
+                    the value in <code>resource.New</code> or
+                    <code>resource.NewCollection</code>.
+                </p>
+<pre class="bg-body-tertiary border rounded p-3"><code>func (s SampleResource) ToArray(request *iqhttp.Request) map[string]any {
+    return map[string]any{
+        "id":   s.ID,
+        "name": s.Name,
+    }
+}
+
+return resource.New(sample).Response(request)</code></pre>
+                <p class="mb-0">
+                    The response is wrapped in <code>data</code> by default. Use
+                    <code>WithWrap("")</code> to return an unwrapped payload.
+                </p>
+            </section>
+
+            <section id="database" class="mb-5">
+                <h2 class="h3 fw-semibold">Database</h2>
+                <p>
+                    <code>config.DatabaseDSN()</code> builds a DSN for SQLite, MySQL,
+                    or PostgreSQL. The SQLite driver is pure Go, so no C compiler is
+                    required.
+                </p>
+<pre class="bg-body-tertiary border rounded p-3"><code>driver, dsn, err := config.Load().DatabaseDSN()
+db, err := orm.Open(driver, dsn)</code></pre>
+                <p class="mb-0">
+                    Queries are portable: placeholders and identifier quoting are
+                    generated per driver.
+                </p>
+            </section>
+
+            <section id="models" class="mb-5">
+                <h2 class="h3 fw-semibold">Models &amp; queries</h2>
+                <p>
+                    A model binds a table name to the fluent query builder and adds
+                    fillable filtering, casts, and serialization.
+                </p>
+<pre class="bg-body-tertiary border rounded p-3"><code>model := orm.NewModel(db, "posts")
+model.Fillable = []string{"title", "body"}
+
+post, err := model.Create(map[string]any{"title": "Hello", "body": "World"})
+posts, err := model.Where("title", "like", "%Go%").OrderBy("id", "desc").Get()
+page, err := model.Query().Paginate(1, 15)</code></pre>
+                <p class="mb-0">
+                    The builder supports wheres, joins, groups, ordering, limits,
+                    aggregates, chunking, insert/update/delete, and pagination.
+                    Records are <code>map[string]any</code> with typed accessors such
+                    as <code>record.Int("id")</code>.
+                </p>
+            </section>
+
+            <section id="migrations" class="mb-5">
+                <h2 class="h3 fw-semibold">Migrations &amp; seeds</h2>
+                <p>
+                    Migrations live in <code>database/migrations</code> and register
+                    themselves from <code>init</code>. The migrator tracks applied
+                    names and batches in the <code>migrations</code> table.
+                </p>
+<pre class="bg-body-tertiary border rounded p-3"><code>orm.Migration{
+    Name: "2026_01_01_000003_create_posts_table",
+    Up: func(schema *orm.Schema) error {
+        return schema.Create("posts", func(table *orm.Blueprint) {
+            table.ID()
+            table.String("title", 200)
+            table.Text("body").Nullable()
+        })
+    },
+    Down: func(schema *orm.Schema) error {
+        return schema.DropIfExists("posts")
+    },
+}</code></pre>
+                <p class="mb-0">
+                    Seeds run loose <code>*.sql</code> files first, then Go seeders.
+                    Use <code>iqro db:seed</code> or
+                    <code>iqro db:seed --class=UserSeeder</code>.
+                </p>
+            </section>
+
+            <section id="validation" class="mb-5">
+                <h2 class="h3 fw-semibold">Validation</h2>
+                <p>
+                    Rules are pipe-delimited strings. <code>unique</code> and
+                    <code>exists</code> use the ORM adapter attached in bootstrap.
+                </p>
+<pre class="bg-body-tertiary border rounded p-3"><code>data, err := c.Validate(request, map[string]string{
+    "name":  "required|min:2|max:100",
+    "email": "required|email|unique:users,email",
+})
+
+if err != nil {
+    return iqhttp.JSONValidationError(validationErrors(err))
+}</code></pre>
+                <p class="mb-0">
+                    On failure the base controller flashes old input and errors into
+                    the session for HTML forms.
+                </p>
+            </section>
+
+            <section id="sessions" class="mb-5">
+                <h2 class="h3 fw-semibold">Sessions &amp; auth</h2>
+                <p>
+                    Sessions are cookie-backed and kept in process, with flash
+                    messages, old input, validation errors, and CSRF tokens. The
+                    <code>Session</code> middleware loads and saves the cookie.
+                </p>
+<pre class="bg-body-tertiary border rounded p-3"><code>ok := container.Auth.Attempt(auth.Session(request), map[string]string{
+    "email":    request.Input("email"),
+    "password": request.Input("password"),
+})
+
+container.Auth.Login(auth.Session(request), user)
+container.Auth.Logout(auth.Session(request))</code></pre>
+                <p class="mb-0">
+                    Protect routes with <code>middleware.Auth(container.Auth)</code>
+                    and guest-only routes with <code>middleware.Guest</code>.
+                </p>
+            </section>
+
+            <section id="cache" class="mb-5">
+                <h2 class="h3 fw-semibold">Cache</h2>
+                <p>
+                    The cache manager supports array, file, and Redis stores. The Redis
+                    client is dependency-free.
+                </p>
+<pre class="bg-body-tertiary border rounded p-3"><code>value, err := container.Cache.Remember("home.user.1", time.Minute, func() (any, error) {
+    return container.Users.Find(1)
+})
+
+container.Cache.Put("settings", settings, 10*time.Minute)
+container.Cache.Forget("settings")
+container.Cache.Flush()</code></pre>
+            </section>
+
+            <section id="storage" class="mb-5">
+                <h2 class="h3 fw-semibold">Storage</h2>
+                <p>
+                    Local, memory, and S3-compatible disks share one interface,
+                    including SigV4 signing for S3.
+                </p>
+<pre class="bg-body-tertiary border rounded p-3"><code>container.Storage.PutString("avatars/1.txt", "hello")
+contents, err := container.Storage.Get("avatars/1.txt")
+url := container.Storage.URL("avatars/1.txt")</code></pre>
+            </section>
+
+            <section id="queues" class="mb-5">
+                <h2 class="h3 fw-semibold">Queues</h2>
+                <p>
+                    Jobs implement <code>Name</code> and <code>Handle</code>. Use the
+                    sync driver for local development and the database driver for
+                    durable jobs.
+                </p>
+<pre class="bg-body-tertiary border rounded p-3"><code>type SendWelcomeEmail struct {
+    UserID int
+}
+
+func (j SendWelcomeEmail) Name() string { return "send-welcome-email" }
+
+func (j SendWelcomeEmail) Handle(ctx context.Context) error {
+    return nil
+}
+
+container.Queue.Dispatch(ctx, SendWelcomeEmail{UserID: 1})</code></pre>
+                <p class="mb-0">
+                    Run a worker with <code>iqro queue:work</code>.
+                </p>
+            </section>
+
+            <section id="health" class="mb-5">
+                <h2 class="h3 fw-semibold">Health checks</h2>
+                <p>
+                    <code>/health</code> runs the registered probes and returns 200
+                    when every probe passes, or 503 otherwise. It is registered
+                    outside the web and API middleware stacks.
+                </p>
+<pre class="bg-body-tertiary border rounded p-3"><code>container.Health.Add("database", func(ctx context.Context) error {
+    return container.DB.PingContext(ctx)
+})</code></pre>
+                <p class="mb-0">
+                    Set <code>APP_DEBUG=true</code> to include probe error details in
+                    the response.
+                </p>
+            </section>
+
+            <section id="cli" class="mb-5">
+                <h2 class="h3 fw-semibold">CLI</h2>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle">
+                        <thead><tr><th>Command</th><th>Description</th></tr></thead>
+                        <tbody>
+                            <tr><td><code>iqro serve</code></td><td>Start the HTTP server</td></tr>
+                            <tr><td><code>iqro migrate</code></td><td>Run pending migrations</td></tr>
+                            <tr><td><code>iqro migrate:rollback</code></td><td>Roll back the last batch</td></tr>
+                            <tr><td><code>iqro migrate:reset</code></td><td>Roll back everything</td></tr>
+                            <tr><td><code>iqro migrate:fresh</code></td><td>Drop all tables and migrate</td></tr>
+                            <tr><td><code>iqro migrate:status</code></td><td>Show migration state</td></tr>
+                            <tr><td><code>iqro db:seed</code></td><td>Run seeders</td></tr>
+                            <tr><td><code>iqro cache:clear</code></td><td>Flush the cache</td></tr>
+                            <tr><td><code>iqro cache:forget key</code></td><td>Remove one cache key</td></tr>
+                            <tr><td><code>iqro route:list</code></td><td>List registered routes</td></tr>
+                            <tr><td><code>iqro middleware:list</code></td><td>List built-in middleware</td></tr>
+                            <tr><td><code>iqro queue:work</code></td><td>Process queued jobs</td></tr>
+                            <tr><td><code>iqro key:generate</code></td><td>Create an APP_KEY</td></tr>
+                            <tr><td><code>iqro make:controller Name</code></td><td>Generate a controller</td></tr>
+                            <tr><td><code>iqro make:model Name</code></td><td>Generate a model</td></tr>
+                            <tr><td><code>iqro make:migration name</code></td><td>Generate a migration</td></tr>
+                            <tr><td><code>iqro make:middleware Name</code></td><td>Generate middleware</td></tr>
+                            <tr><td><code>iqro test</code></td><td>Run the Go test suite</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="testing" class="mb-5">
+                <h2 class="h3 fw-semibold">Testing</h2>
+                <p>
+                    The router implements <code>http.Handler</code>, so handlers can
+                    be exercised with <code>net/http/httptest</code> without starting
+                    a server.
+                </p>
+<pre class="bg-body-tertiary border rounded p-3"><code>recorder := httptest.NewRecorder()
+request := httptest.NewRequest(http.MethodGet, "/api/demo", nil)
+container.Router.ServeHTTP(recorder, request)
+
+if recorder.Code != http.StatusOK {
+    t.Fatalf("expected 200, got %d", recorder.Code)
+}</code></pre>
+                <p class="mb-0">
+                    Run the suite with <code>go test ./...</code> or
+                    <code>iqro test</code>.
+                </p>
+            </section>
+        </div>
+    </div>
+</div>
+{{end}}

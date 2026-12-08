@@ -1,0 +1,75 @@
+{{define "content"}}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-9">
+            <h1 class="display-5 fw-semibold mb-3">Iqro Framework</h1>
+            <p class="lead text-secondary">
+                A small, batteries-included web framework for Go, built only on
+                <code>net/http</code> and the standard library. It mirrors the PHP
+                Iqro framework: routing, middleware, controllers, views, an ORM,
+                migrations, validation, sessions, caching, queues, and a CLI.
+            </p>
+
+            <div class="row g-3 mt-4">
+                <div class="col-md-4">
+                    <div class="card h-100 shadow-sm">
+                        <div class="card-body">
+                            <h5 class="card-title">Standard library only</h5>
+                            <p class="card-text text-muted mb-0">
+                                No Gin, Chi, or Echo. The router, request/response
+                                wrappers, and sessions are part of the framework.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card h-100 shadow-sm">
+                        <div class="card-body">
+                            <h5 class="card-title">Familiar layout</h5>
+                            <p class="card-text text-muted mb-0">
+                                <code>app/</code>, <code>routes/</code>,
+                                <code>database/</code>, <code>system/</code>, and a
+                                single <code>main.go</code>.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card h-100 shadow-sm">
+                        <div class="card-body">
+                            <h5 class="card-title">CLI included</h5>
+                            <p class="card-text text-muted mb-0">
+                                Serve, migrate, seed, clear cache, list routes,
+                                generate files, and work the queue from one binary.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {{if .user}}
+            <div class="card shadow-sm mt-4 border-0 bg-body-tertiary">
+                <div class="card-body">
+                    <h5 class="card-title mb-3">From the database</h5>
+                    <p class="mb-1"><strong>Name:</strong> {{.user.name}}</p>
+                    <p class="mb-0 text-muted">
+                        {{with .user.description}}{{.}}{{else}}No description{{end}}
+                    </p>
+                </div>
+            </div>
+            {{else}}
+            <div class="alert alert-info mt-4" role="alert">
+                No database row found yet. Run <code>iqro migrate</code> and
+                <code>iqro db:seed</code> to create the sample user.
+            </div>
+            {{end}}
+
+            <div class="mt-4 d-flex flex-wrap gap-2">
+                <a class="btn btn-dark" href="{{url_for "documentation"}}">Read the documentation</a>
+                <a class="btn btn-outline-dark" href="{{url_for "home.api"}}">Open the JSON API</a>
+                <a class="btn btn-outline-secondary" href="{{url_for "health"}}">Health check</a>
+            </div>
+        </div>
+    </div>
+</div>
+{{end}}
