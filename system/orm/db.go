@@ -98,22 +98,69 @@ func (db *DB) Placeholder(index int) string {
 	return "?"
 }
 
-// Quote quotes an identifier for the active driver.
+// Quote quotes an identifier for the active driver. Dotted identifiers are
+// quoted segment by segment, while expressions (anything containing an opening
+// parenthesis) and wildcards are treated as trusted SQL and passed through.
+// Never pass user input as an expression.
 func (db *DB) Quote(identifier string) string {
+	identifier = strings.TrimSpace(identifier)
+	if identifier == "" {
+		return identifier
+	}
 	if identifier == "*" {
 		return identifier
 	}
-	if strings.Contains(identifier, " as ") {
-		parts := strings.SplitN(identifier, " as ", 2)
-		return db.Quote(strings.TrimSpace(parts[0])) + " AS " + db.Quote(strings.TrimSpace(parts[1]))
-	}
-	if strings.Contains(identifier, "(") || strings.Contains(identifier, ".") {
+	if isNumericLiteral(identifier) {
 		return identifier
 	}
+	lower := strings.ToLower(identifier)
+	if index := strings.Index(lower, " as "); index >= 0 {
+		left := strings.TrimSpace(identifier[:index])
+		right := strings.TrimSpace(identifier[index+4:])
+		return db.Quote(left) + " AS " + db.Quote(right)
+	}
+	// Expressions and wildcard selections must remain untouched so aggregates
+	// such as COUNT(*) and sub-select-free functions keep working.
+	if strings.ContainsAny(identifier, "(*") {
+		return identifier
+	}
+	if strings.Contains(identifier, ".") {
+		parts := strings.Split(identifier, ".")
+		quoted := make([]string, 0, len(parts))
+		for _, part := range parts {
+			if part == "*" {
+				quoted = append(quoted, part)
+				continue
+			}
+			quoted = append(quoted, db.quoteIdentifier(part))
+		}
+		return strings.Join(quoted, ".")
+	}
+	return db.quoteIdentifier(identifier)
+}
+
+func (db *DB) quoteIdentifier(identifier string) string {
 	if db.Driver == "mysql" {
 		return "`" + strings.ReplaceAll(identifier, "`", "``") + "`"
 	}
 	return `"` + strings.ReplaceAll(identifier, `"`, `""`) + `"`
+}
+
+func isNumericLiteral(identifier string) bool {
+	if identifier == "" {
+		return false
+	}
+	dot := false
+	for index, char := range identifier {
+		switch {
+		case char >= '0' && char <= '9':
+		case char == '.' && !dot && index > 0 && index < len(identifier)-1:
+			dot = true
+		default:
+			return false
+		}
+	}
+	return true
 }
 
 // ListTables returns the tables in the current schema.

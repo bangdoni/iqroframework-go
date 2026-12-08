@@ -104,21 +104,47 @@ func (q *Query) addWhere(boolean, column string, args []any) *Query {
 		clause.value = args[0]
 	case 2:
 		if operator, ok := args[0].(string); ok {
-			clause.op = strings.ToUpper(strings.TrimSpace(operator))
+			clause.op = sanitizeOperator(operator)
 			clause.value = args[1]
 		} else {
 			clause.value = args[0]
 		}
 	default:
-		clause.op = strings.ToUpper(strings.TrimSpace(fmt.Sprint(args[0])))
+		clause.op = sanitizeOperator(fmt.Sprint(args[0]))
 		clause.value = args[1]
 	}
-	if values, ok := clause.value.([]any); ok && (clause.op == "=" || clause.op == "IN") {
-		clause.kind = whereIn
-		clause.values = values
+	if values, ok := clause.value.([]any); ok {
+		switch clause.op {
+		case "=", "IN":
+			clause.kind = whereIn
+			clause.values = values
+		case "<>", "!=", "NOT IN":
+			clause.kind = whereNotIn
+			clause.values = values
+		}
 	}
 	q.wheres = append(q.wheres, clause)
 	return q
+}
+
+// allowedOperators is the closed set of comparison operators accepted by the
+// builder. Anything else degrades to "=" so an operator coming from user input
+// cannot smuggle SQL into the statement.
+var allowedOperators = map[string]bool{
+	"=": true, "!=": true, "<>": true,
+	"<": true, ">": true, "<=": true, ">=": true,
+	"LIKE": true, "NOT LIKE": true, "ILIKE": true, "NOT ILIKE": true,
+	"IS": true, "IS NOT": true, "IN": true, "NOT IN": true,
+	"BETWEEN": true, "GLOB": true,
+}
+
+// sanitizeOperator normalizes an operator and rejects unknown fragments.
+func sanitizeOperator(operator string) string {
+	normalized := strings.ToUpper(strings.Join(strings.Fields(operator), " "))
+	if allowedOperators[normalized] {
+		return normalized
+	}
+	return "="
 }
 
 // WhereIn adds an IN condition.
@@ -173,13 +199,13 @@ func (q *Query) WhereID(id any) *Query { return q.Where("id", id) }
 
 // Join adds an INNER JOIN.
 func (q *Query) Join(table, first, operator, second string) *Query {
-	q.joins = append(q.joins, fmt.Sprintf("INNER JOIN %s ON %s %s %s", q.db.Quote(table), q.db.Quote(first), operator, q.db.Quote(second)))
+	q.joins = append(q.joins, fmt.Sprintf("INNER JOIN %s ON %s %s %s", q.db.Quote(table), q.db.Quote(first), sanitizeOperator(operator), q.db.Quote(second)))
 	return q
 }
 
 // LeftJoin adds a LEFT JOIN.
 func (q *Query) LeftJoin(table, first, operator, second string) *Query {
-	q.joins = append(q.joins, fmt.Sprintf("LEFT JOIN %s ON %s %s %s", q.db.Quote(table), q.db.Quote(first), operator, q.db.Quote(second)))
+	q.joins = append(q.joins, fmt.Sprintf("LEFT JOIN %s ON %s %s %s", q.db.Quote(table), q.db.Quote(first), sanitizeOperator(operator), q.db.Quote(second)))
 	return q
 }
 
@@ -224,7 +250,7 @@ func (q *Query) Having(column string, args ...any) *Query {
 	if len(args) == 1 {
 		clause.value = args[0]
 	} else if len(args) >= 2 {
-		clause.op = fmt.Sprint(args[0])
+		clause.op = sanitizeOperator(fmt.Sprint(args[0]))
 		clause.value = args[1]
 	}
 	q.havings = append(q.havings, clause)
@@ -364,10 +390,6 @@ func (q *Query) ToSQL() (string, []any) {
 func (q *Query) selectColumns() string {
 	columns := make([]string, 0, len(q.columns))
 	for _, column := range q.columns {
-		if strings.ContainsAny(column, "(*)") || strings.Contains(column, ".") {
-			columns = append(columns, column)
-			continue
-		}
 		columns = append(columns, q.db.Quote(column))
 	}
 	return strings.Join(columns, ", ")

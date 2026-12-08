@@ -1,6 +1,7 @@
 package orm
 
 import (
+	"strings"
 	"testing"
 )
 
@@ -136,6 +137,83 @@ func TestModelUpdateOrCreate(t *testing.T) {
 	}
 	if same.String("body") != "second" {
 		t.Fatalf("expected the row to be updated, got %q", same.String("body"))
+	}
+}
+
+func TestOperatorSanitization(t *testing.T) {
+	db := testDB(t)
+
+	sqlText, args := db.Table("posts").Where("id", "= 1 OR 1=1 --", 5).ToSQL()
+	if strings.Contains(sqlText, "OR 1=1") || strings.Contains(sqlText, "--") {
+		t.Fatalf("operator injection leaked into SQL: %s", sqlText)
+	}
+	if !strings.Contains(sqlText, `"id" = ?`) {
+		t.Fatalf("expected a safe equality clause, got %s", sqlText)
+	}
+	if len(args) != 1 || args[0] != 5 {
+		t.Fatalf("unexpected bindings %#v", args)
+	}
+
+	sqlText, args = db.Table("posts").Where("id", "in", []any{1, 2}).ToSQL()
+	if !strings.Contains(sqlText, `"id" IN (?, ?)`) {
+		t.Fatalf("expected an IN clause, got %s", sqlText)
+	}
+	if len(args) != 2 {
+		t.Fatalf("expected two bindings, got %#v", args)
+	}
+
+	// Values are always bound, so a classic injection string is treated as data.
+	if _, err := db.Table("posts").InsertGetID(map[string]any{"title": "Safe"}); err != nil {
+		t.Fatal(err)
+	}
+	records, err := db.Table("posts").Where("title", "Safe' OR '1'='1").Get()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(records) != 0 {
+		t.Fatalf("injection payload matched %d rows", len(records))
+	}
+	if count, err := db.Table("posts").Count(); err != nil || count != 1 {
+		t.Fatalf("table should still contain one row, got %d (%v)", count, err)
+	}
+}
+
+func TestQuoteIdentifier(t *testing.T) {
+	db := testDB(t)
+
+	cases := map[string]string{
+		"users.id":          `"users"."id"`,
+		`weird"name`:        `"weird""name"`,
+		"1":                 "1",
+		"COUNT(*) as total": `COUNT(*) AS "total"`,
+		"COUNT(*)":          "COUNT(*)",
+	}
+	for input, expected := range cases {
+		if got := db.Quote(input); got != expected {
+			t.Fatalf("Quote(%q) = %q, want %q", input, got, expected)
+		}
+	}
+}
+
+func TestJoinAndOrderSanitization(t *testing.T) {
+	db := testDB(t)
+
+	sqlText, _ := db.Table("posts").
+		Join("users", "users.id", "= 1 OR 1=1 --", "posts.user_id").
+		ToSQL()
+	if strings.Contains(sqlText, "OR 1=1") || strings.Contains(sqlText, "--") {
+		t.Fatalf("join operator injection leaked into SQL: %s", sqlText)
+	}
+	if !strings.Contains(sqlText, `ON "users"."id" = "posts"."user_id"`) {
+		t.Fatalf("unexpected join clause: %s", sqlText)
+	}
+
+	sqlText, _ = db.Table("posts").OrderBy("id", "desc; DROP TABLE posts").ToSQL()
+	if strings.Contains(sqlText, "DROP") {
+		t.Fatalf("order injection leaked into SQL: %s", sqlText)
+	}
+	if !strings.Contains(sqlText, `"id" ASC`) {
+		t.Fatalf("expected a safe order clause, got %s", sqlText)
 	}
 }
 

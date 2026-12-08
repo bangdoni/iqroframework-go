@@ -150,6 +150,53 @@ Queries return `orm.Records` (`[]orm.Record`), where a record is a
 `record.String("name")`. Placeholders and identifier quoting are generated for
 the active driver, so the same code runs on SQLite, MySQL, and PostgreSQL.
 
+## SQL injection and mass assignment
+
+You do not need GORM for safety, but you do need to respect the boundaries of
+the query builder.
+
+**Values are always bound.** Filters, `IN` lists, `BETWEEN`, `HAVING`, inserts,
+updates, and increments pass their values as driver placeholders (`?` or `$1`).
+A value such as `' OR '1'='1` is stored and compared as data, never executed.
+
+```go
+db.Table("users").Where("email", input)          // bound
+db.Table("users").Where("id", "in", ids)         // bound
+db.Table("users").WhereRaw("score > ?", minimum) // bound
+```
+
+**Operators are whitelisted.** `Where`, `Having`, `Join`, and `LeftJoin` accept
+only comparison operators such as `=`, `!=`, `<`, `<=`, `LIKE`, `IN`, and
+`BETWEEN`. Unknown operators fall back to `=`, so a filter operator coming from
+a query string cannot inject SQL. `OrderBy` only accepts `asc`/`desc`; anything
+else becomes `ASC`.
+
+**Identifiers are quoted.** Table and column names are quoted per driver, and
+dotted names are quoted segment by segment (`users.id` becomes
+`"users"."id"`). Expressions containing `(` or `*` are passed through so
+aggregates such as `COUNT(*)` work — treat those strings, and `WhereRaw`
+conditions, as trusted code, never as user input.
+
+```go
+// Dangerous: user input used directly as an identifier.
+query.OrderBy(request.Input("sort"), request.Input("direction"))
+
+// Safe: validate against an allowlist first.
+sort := "created_at"
+if request.Input("sort") == "name" {
+    sort = "name"
+}
+query.OrderBy(sort, "asc")
+```
+
+**Mass assignment is opt-in through `Fillable`.** Set `Fillable` (or `Guarded`)
+on every model that accepts request data so a client cannot set columns such as
+`is_admin`. When both slices are empty the model accepts every key, which is
+convenient for trusted seeds but unsafe for HTTP input.
+
+`WhereRaw`, `DB.Exec`, and schema expressions are escape hatches for trusted
+SQL. Keep user data in their bindings.
+
 ## Migrations and seeds
 
 Migrations register themselves from `init`:
